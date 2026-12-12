@@ -54,11 +54,17 @@ def generate_episode(seed: int, split: str) -> dict:
 
 
 def validate_episode(ep: dict) -> None:
+    if not isinstance(ep, dict):
+        raise ValueError("Episode must be an object")
     if ep.get("schema") != SCHEMA or ep.get("source") not in {"synthetic_teacher", "webcam", "pointer"}:
         raise ValueError("Unsupported episode schema or provenance")
     if ep.get("split") not in {"train", "val", "test"}:
         raise ValueError("Episode requires an explicit split")
-    obs, acts = np.asarray(ep["observations"]), np.asarray(ep["actions"])
+    try:
+        obs = np.asarray(ep["observations"], dtype=np.float64)
+        acts = np.asarray(ep["actions"], dtype=np.float64)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("Episode requires numeric observations and actions") from exc
     if obs.ndim != 2 or obs.shape[1] != 14 or acts.shape != (len(obs), 5) or not 8 <= len(obs) <= 3000:
         raise ValueError("Expected 8–3000 paired 14D observations and 5D actions")
     if not np.isfinite(obs).all() or not np.isfinite(acts).all() or np.abs(acts).max() > 1.001:
