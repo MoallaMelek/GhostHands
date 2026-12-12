@@ -28,6 +28,10 @@ def loss_fn(pred: torch.Tensor, action: torch.Tensor) -> torch.Tensor:
 
 def train(data: Path, output: Path, kind: str, epochs: int = 60, seed: int = 42,
           source: str = "synthetic_teacher") -> dict:
+    if type(epochs) is not int or epochs < 1:
+        raise ValueError("Epochs must be a positive integer")
+    if type(seed) is not int or not 0 <= seed < 2**32:
+        raise ValueError("Seed must be an integer in [0, 2**32)")
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
