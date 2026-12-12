@@ -12,6 +12,8 @@ from .data import load_episodes
 
 
 def wilson(k: int, n: int) -> list[float]:
+    if type(n) is not int or type(k) is not int or n < 1 or not 0 <= k <= n:
+        raise ValueError("Wilson interval needs integer counts with 0 <= k <= n and n > 0")
     p, z = k / n, 1.96
     c = (p + z*z / (2*n)) / (1 + z*z/n)
     r = z * math.sqrt(p*(1-p)/n + z*z/(4*n*n)) / (1+z*z/n)
@@ -22,7 +24,10 @@ def evaluate(data: Path, checkpoints: Path, output: Path, count: int = 100) -> d
     if count < 1 or count > 10000:
         raise ValueError("Evaluation count must be 1–10000")
     torch.set_num_threads(2)
-    replay = load_episodes(data, "train")[0]["actions"]
+    training = load_episodes(data, "train")
+    if not training:
+        raise ValueError("Evaluation needs a training episode for the replay baseline")
+    replay = training[0]["actions"]
     policies = {k: LearnedAgent(checkpoints / f"{k}.pt") for k in ("absolute", "relative", "recurrent")}
     rows, summary = [], []
     for suite, base in (("held_out", 20000), ("spatial_ood", 30000), ("target_shift", 40000), ("object_shift", 50000)):
