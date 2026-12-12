@@ -15,3 +15,10 @@ def test_nonnumeric_or_ragged_observations(value):
     ep["observations"] = value
     with pytest.raises(ValueError):
         validate_episode(ep)
+
+
+@pytest.mark.parametrize("split,source", [("../outside", "all"), ("train", "typo"), ("", "human")])
+def test_loader_rejects_invalid_selectors(tmp_path, split, source):
+    from ghosthands.data import load_episodes
+    with pytest.raises(ValueError):
+        load_episodes(tmp_path, split, source)

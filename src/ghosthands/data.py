@@ -82,6 +82,10 @@ def save_episode(ep: dict, root: Path) -> Path:
 
 
 def load_episodes(root: Path, split: str, source: str = "all") -> list[dict]:
+    if split not in {"train", "val", "test"}:
+        raise ValueError("Unknown episode split")
+    if source not in {"all", "human", "synthetic_teacher", "webcam", "pointer"}:
+        raise ValueError("Unknown episode source")
     episodes = []
     for path in sorted((root / split).glob("*.json")):
         ep = json.loads(path.read_text(encoding="utf-8"))
