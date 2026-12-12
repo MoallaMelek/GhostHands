@@ -22,3 +22,19 @@ def test_loader_rejects_invalid_selectors(tmp_path, split, source):
     from ghosthands.data import load_episodes
     with pytest.raises(ValueError):
         load_episodes(tmp_path, split, source)
+
+
+def test_failed_save_preserves_existing_episode(tmp_path, monkeypatch):
+    from pathlib import Path
+    from ghosthands.data import save_episode, load_episodes
+    ep = generate_episode(0, "train")
+    path = save_episode(ep, tmp_path)
+    original = path.read_bytes()
+    def fail(*args):
+        raise OSError("simulated rename failure")
+    monkeypatch.setattr(Path, "replace", fail)
+    with pytest.raises(OSError):
+        save_episode(ep, tmp_path)
+    assert path.read_bytes() == original
+    assert load_episodes(tmp_path, "train") == [ep]
+    assert not list(path.parent.glob("*.tmp"))

@@ -2,6 +2,8 @@
 from __future__ import annotations
 import hashlib
 import json
+import os
+import tempfile
 from pathlib import Path
 import numpy as np
 from .simulation import Tabletop, MOVE, TURN, FLOOR, HORIZON, wrap
@@ -77,7 +79,18 @@ def save_episode(ep: dict, root: Path) -> Path:
     identity = hashlib.sha256(payload.encode()).hexdigest()[:16]
     path = root / ep["split"] / f"{ep['source']}-{identity}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(payload, encoding="utf-8")
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                         prefix=".episode-", suffix=".tmp", delete=False) as handle:
+            temporary = Path(handle.name)
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     return path
 
 
