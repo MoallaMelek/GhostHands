@@ -68,7 +68,11 @@ async def index():
 @app.post("/api/session")
 async def create(req: NewSession):
     if len(sessions) >= 32:
-        sessions.pop(next(iter(sessions)))
+        idle = next((sid for sid, state in sessions.items()
+                     if state["record"] is None and not state["running"]), None)
+        if idle is None:
+            raise HTTPException(409, "All sessions are active; finish a recording or rollout first")
+        sessions.pop(idle)
     sid = secrets.token_hex(16)
     sessions[sid] = {"human": Tabletop(req.seed), "robot": Tabletop(20000),
                      "record": None, "running": False, "agent": None, "seed": req.seed}

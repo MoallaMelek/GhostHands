@@ -294,3 +294,17 @@ Related to the PyTorch MLP and GRU policies that learn from demonstrations and a
 [Verify / issuer record](https://learn.nvidia.com/certificates?id=nQezqvF2S3GIgeoy1hNHKw) · [Original PDF](https://github.com/MoallaMelek/MoallaMelek/blob/master/certificates/nvidia-deep-learning.pdf)
 
 <!-- certifications:end -->
+
+
+### Data integrity and local session limits
+
+Episode saves use a flushed temporary file followed by atomic replacement, so an
+interrupted save cannot expose a partially written JSON episode. Invalid episode
+arrays and unknown split/source selectors raise `ValueError`. Training requires
+positive integer epochs and a NumPy-compatible seed; evaluation requires training
+data for its replay baseline and valid Wilson sample counts.
+
+The demo retains up to 32 sessions. At capacity it evicts an idle session first;
+when every session is recording or running, a new session returns HTTP 409 and
+preserves those recordings. Run regressions with `python -m pytest` and the browser
+geometry checks with `node --test tests/js/geometry.test.mjs`.

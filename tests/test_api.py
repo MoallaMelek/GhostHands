@@ -92,3 +92,22 @@ def test_abandoned_rollout_does_not_block_training(client, monkeypatch):
     assert server.job["status"] == "training"
     assert not server.sessions[abandoned]["running"]
     assert client.post(f"/api/{abandoned}/tick").status_code == 409
+
+
+def test_session_capacity_preserves_active_recordings(client):
+    for _ in range(32):
+        sid = client.post("/api/session", json={}).json()["id"]
+        client.post(f"/api/{sid}/record", json={})
+    existing = set(server.sessions)
+    assert client.post("/api/session", json={}).status_code == 409
+    assert set(server.sessions) == existing
+
+
+def test_session_capacity_evicts_idle_session_first(client):
+    first = client.post("/api/session", json={}).json()["id"]
+    client.post(f"/api/{first}/record", json={})
+    idle = client.post("/api/session", json={}).json()["id"]
+    for _ in range(30):
+        client.post("/api/session", json={})
+    assert client.post("/api/session", json={}).status_code == 200
+    assert first in server.sessions and idle not in server.sessions
