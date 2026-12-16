@@ -175,7 +175,9 @@ export class HandTeleop {
     }
     const [x, y] = unproject(w, h, point[0], point[1], CRUISE);
     const z = CRUISE - DEPTH_GAIN * Math.log(pose.scale / this.ref.scale);
-    const roll = wrap(pose.roll - this.ref.roll);
+    const wrappedRoll = wrap(pose.roll - this.ref.roll);
+    // Keep the smoothed angle continuous across the ±π branch cut.
+    const roll = this.fr.x === null ? wrappedRoll : this.fr.x + wrap(wrappedRoll - this.fr.x);
     return {
       ready: true,
       point,

@@ -120,3 +120,12 @@ test("hand teleop: auto neutral pose, depth, yaw gain, pinch and palm anchoring"
   assert.equal(run(teleop, syntheticHand({ pinch: 0.04 }), 7.1, 7.2).closed, true);
   assert.equal(run(teleop, syntheticHand({ pinch: 0.07 }), 7.2, 7.3).closed, false);
 });
+
+test("wrist roll crossing the angular branch cut stays continuous", () => {
+  const teleop = new HandTeleop();
+  teleop.recenter({ scale: 1500, roll: 0 });
+  const pose = { u: 0.5, v: 0.5, scale: 1500, pinch: 0.08 };
+  const before = teleop.update({ ...pose, roll: Math.PI - 0.01 }, 0, 600, 400, 640, 480);
+  const after = teleop.update({ ...pose, roll: -Math.PI + 0.01 }, 1 / 30, 600, 400, 640, 480);
+  assert.ok(Math.abs(wrap(after.desired[3] - before.desired[3])) < 0.05);
+});
