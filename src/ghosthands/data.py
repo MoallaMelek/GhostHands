@@ -111,7 +111,8 @@ def load_episodes(root: Path, split: str, source: str = "all") -> list[dict]:
 
 
 def assert_disjoint(train: list[dict], val: list[dict]) -> None:
-    def key(ep: dict) -> str:
-        return json.dumps(ep["observations"][0], sort_keys=True)
+    def key(ep: dict) -> tuple[float, ...]:
+        # Canonical numeric equality: JSON 1 and 1.0 (or 0 and -0.0) describe the same layout.
+        return tuple(float(v) for v in ep["observations"][0])
     if {key(e) for e in train} & {key(e) for e in val}:
         raise ValueError("Train/validation initial layouts overlap")
