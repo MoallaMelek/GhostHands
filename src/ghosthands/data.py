@@ -75,7 +75,7 @@ def validate_episode(ep: dict) -> None:
 
 def save_episode(ep: dict, root: Path) -> Path:
     validate_episode(ep)
-    payload = json.dumps(ep, sort_keys=True)
+    payload = json.dumps(ep, sort_keys=True, allow_nan=False)
     identity = hashlib.sha256(payload.encode()).hexdigest()[:16]
     path = root / ep["split"] / f"{ep['source']}-{identity}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -101,8 +101,11 @@ def load_episodes(root: Path, split: str, source: str = "all") -> list[dict]:
         raise ValueError("Unknown episode source")
     episodes = []
     for path in sorted((root / split).glob("*.json")):
-        ep = json.loads(path.read_text(encoding="utf-8"))
-        validate_episode(ep)
+        try:
+            ep = json.loads(path.read_text(encoding="utf-8"))
+            validate_episode(ep)
+        except (ValueError, OSError) as exc:
+            raise ValueError(f"Invalid episode {path}: {exc}") from exc
         if ep["split"] != split:
             raise ValueError(f"Split mismatch: {path}")
         if source == "all" or (source == "human" and ep["source"] in {"webcam", "pointer"}) or source == ep["source"]:
