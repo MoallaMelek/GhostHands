@@ -79,6 +79,8 @@ class Tabletop:
 def features(states: np.ndarray, relative: bool = True) -> np.ndarray:
     """No future information; relative xy is invariant under scene translation."""
     s = np.asarray(states, dtype=np.float32)
+    if s.ndim == 0 or s.shape[-1] != 14 or not np.isfinite(s).all():
+        raise ValueError("Expected finite states with 14 features")
     if not relative:
         x = s.copy()
         x[..., [3, 7, 11]] /= np.pi
