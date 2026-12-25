@@ -62,6 +62,9 @@ export class OneEuro {
     this.t = null;
   }
   filter(x, t) {
+    if (!Number.isFinite(x) || !Number.isFinite(t)) {
+      throw new RangeError("Filter requires finite sample and timestamp");
+    }
     if (this.x === null) {
       this.x = x;
       this.t = t;

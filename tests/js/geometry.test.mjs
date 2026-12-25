@@ -129,3 +129,12 @@ test("wrist roll crossing the angular branch cut stays continuous", () => {
   const after = teleop.update({ ...pose, roll: -Math.PI + 0.01 }, 1 / 30, 600, 400, 640, 480);
   assert.ok(Math.abs(wrap(after.desired[3] - before.desired[3])) < 0.05);
 });
+
+test("invalid samples cannot poison the OneEuro filter state", () => {
+  const f = new OneEuro();
+  assert.throws(() => f.filter(NaN, 0), RangeError);
+  assert.equal(f.filter(1, 0), 1);
+  assert.throws(() => f.filter(2, Infinity), RangeError);
+  assert.throws(() => f.filter(NaN, 0.1), RangeError);
+  assert.ok(Number.isFinite(f.filter(2, 0.2)));
+});
