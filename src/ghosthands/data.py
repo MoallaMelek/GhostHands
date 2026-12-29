@@ -123,7 +123,7 @@ def load_episodes(root: Path, split: str, source: str = "all") -> list[dict]:
 
 def assert_disjoint(train: list[dict], val: list[dict]) -> None:
     def key(ep: dict) -> tuple[float, ...]:
-        # Canonical numeric equality: JSON 1 and 1.0 (or 0 and -0.0) describe the same layout.
-        return tuple(float(v) for v in ep["observations"][0])
+        # Compare the actual float32 inputs, not differences lost when the model casts JSON numbers.
+        return tuple(float(v) for v in np.asarray(ep["observations"][0], dtype=np.float32))
     if {key(e) for e in train} & {key(e) for e in val}:
         raise ValueError("Train/validation initial layouts overlap")

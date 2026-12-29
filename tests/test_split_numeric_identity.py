@@ -11,3 +11,9 @@ class NumericIdentityTests(unittest.TestCase):
 
     def test_distinct_layouts_are_permitted(self):
         assert_disjoint([{"observations": [[1] * 14]}], [{"observations": [[0] * 14]}])
+
+    def test_float32_equivalent_layouts_cannot_cross_splits(self):
+        train = [{"observations": [[0.5] * 14]}]
+        val = [{"observations": [[0.5000000001] * 14]}]
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            assert_disjoint(train, val)
