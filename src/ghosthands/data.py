@@ -102,6 +102,11 @@ def save_episode(ep: dict, root: Path) -> Path:
     return path
 
 
+def _reject_json_constant(value: str) -> None:
+    # Python accepts NaN and Infinity by default even though they are not valid JSON.
+    raise ValueError(f"Nonstandard JSON constant: {value}")
+
+
 def load_episodes(root: Path, split: str, source: str = "all") -> list[dict]:
     if split not in {"train", "val", "test"}:
         raise ValueError("Unknown episode split")
@@ -110,7 +115,7 @@ def load_episodes(root: Path, split: str, source: str = "all") -> list[dict]:
     episodes = []
     for path in sorted((root / split).glob("*.json")):
         try:
-            ep = json.loads(path.read_text(encoding="utf-8"))
+            ep = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
             validate_episode(ep)
         except (ValueError, OSError) as exc:
             raise ValueError(f"Invalid episode {path}: {exc}") from exc

@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,3 +29,15 @@ class EpisodeIOTests(unittest.TestCase):
             root = Path(tmp)
             save_episode(ep, root)
             self.assertEqual(load_episodes(root, "train"), [ep])
+
+    def test_nonstandard_json_constants_are_rejected_on_load(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "train" / "nonstandard.json"
+            path.parent.mkdir()
+            for constant in (float("nan"), float("inf"), float("-inf")):
+                ep = generate_episode(1, "train")
+                ep["metrics"]["path_length"] = constant
+                path.write_text(json.dumps(ep), encoding="utf-8")
+                with self.subTest(constant=constant), self.assertRaisesRegex(ValueError, "nonstandard.json.*Nonstandard JSON constant"):
+                    load_episodes(root, "train")
