@@ -71,6 +71,9 @@ def validate_episode(ep: dict) -> None:
         raise ValueError("Expected 8–3000 paired 14D observations and 5D actions")
     if not np.isfinite(obs).all() or not np.isfinite(acts).all() or np.abs(acts).max() > 1.001:
         raise ValueError("Nonfinite data or actions outside [-1, 1]")
+    # All simulation and policy inputs are float32; finite float64 values can still overflow.
+    if np.abs(obs).max() > np.finfo(np.float32).max:
+        raise ValueError("Observations must be representable as finite float32 values")
 
 
 def save_episode(ep: dict, root: Path) -> Path:

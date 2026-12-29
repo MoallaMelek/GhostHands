@@ -38,3 +38,11 @@ def test_failed_save_preserves_existing_episode(tmp_path, monkeypatch):
     assert path.read_bytes() == original
     assert load_episodes(tmp_path, "train") == [ep]
     assert not list(path.parent.glob("*.tmp"))
+
+
+@pytest.mark.parametrize("value", [1e100, -1e100])
+def test_rejects_observations_that_overflow_policy_dtype(value):
+    ep = generate_episode(0, "train")
+    ep["observations"][0][0] = value
+    with pytest.raises(ValueError, match="float32"):
+        validate_episode(ep)
