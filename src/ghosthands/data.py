@@ -62,6 +62,11 @@ def validate_episode(ep: dict) -> None:
         raise ValueError("Unsupported episode schema or provenance")
     if ep.get("split") not in ("train", "val", "test"):
         raise ValueError("Episode requires an explicit split")
+    # Human training filters on metrics.success; never let a truthy string or number masquerade as a win.
+    if "metrics" in ep:
+        metrics = ep["metrics"]
+        if not isinstance(metrics, dict) or type(metrics.get("success")) is not bool:
+            raise ValueError("Episode metrics must contain a boolean success value")
     try:
         obs = np.asarray(ep["observations"], dtype=np.float64)
         acts = np.asarray(ep["actions"], dtype=np.float64)

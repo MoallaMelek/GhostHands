@@ -24,3 +24,14 @@ class EpisodeBoundaryTests(unittest.TestCase):
 
     def test_valid_episode_still_passes(self):
         validate_episode(valid_episode())
+
+    def test_metrics_cannot_claim_success_with_non_booleans(self):
+        for metrics in (None, [], {}, {"success": "false"}, {"success": 1}):
+            data = valid_episode()
+            data["metrics"] = metrics
+            with self.subTest(metrics=metrics), self.assertRaisesRegex(ValueError, "boolean success"):
+                validate_episode(data)
+        for success in (True, False):
+            data = valid_episode()
+            data["metrics"] = {"success": success}
+            validate_episode(data)
