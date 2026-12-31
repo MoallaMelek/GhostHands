@@ -78,14 +78,20 @@ class Tabletop:
 
 def features(states: np.ndarray, relative: bool = True) -> np.ndarray:
     """No future information; relative xy is invariant under scene translation."""
-    s = np.asarray(states, dtype=np.float32)
+    with np.errstate(over="ignore", invalid="ignore"):
+        s = np.asarray(states, dtype=np.float32)
     if s.ndim == 0 or s.shape[-1] != 14 or not np.isfinite(s).all():
         raise ValueError("Expected finite states with 14 features")
     if not relative:
         x = s.copy()
         x[..., [3, 7, 11]] /= np.pi
         return x
-    a, b = s[..., 7] - s[..., 3], s[..., 11] - s[..., 7]
-    return np.concatenate([s[..., 4:7] - s[..., :3], s[..., 8:11] - s[..., 4:7],
-                           s[..., 2:3], s[..., 6:7], np.sin(a)[..., None], np.cos(a)[..., None],
-                           np.sin(b)[..., None], np.cos(b)[..., None], s[..., 12:14]], axis=-1)
+    # Subtracting two individually finite float32 coordinates can still overflow.
+    with np.errstate(over="ignore", invalid="ignore"):
+        a, b = s[..., 7] - s[..., 3], s[..., 11] - s[..., 7]
+        x = np.concatenate([s[..., 4:7] - s[..., :3], s[..., 8:11] - s[..., 4:7],
+                            s[..., 2:3], s[..., 6:7], np.sin(a)[..., None], np.cos(a)[..., None],
+                            np.sin(b)[..., None], np.cos(b)[..., None], s[..., 12:14]], axis=-1)
+    if not np.isfinite(x).all():
+        raise ValueError("Relative features must remain finite float32 values")
+    return x

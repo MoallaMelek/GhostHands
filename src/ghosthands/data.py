@@ -6,7 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 import numpy as np
-from .simulation import Tabletop, MOVE, TURN, FLOOR, HORIZON, wrap
+from .simulation import Tabletop, MOVE, TURN, FLOOR, HORIZON, wrap, features
 
 SCHEMA = 1
 
@@ -79,6 +79,7 @@ def validate_episode(ep: dict) -> None:
     # All simulation and policy inputs are float32; finite float64 values can still overflow.
     if np.abs(obs).max() > np.finfo(np.float32).max:
         raise ValueError("Observations must be representable as finite float32 values")
+    features(obs)  # Validate derived policy features before an episode reaches training.
 
 
 def save_episode(ep: dict, root: Path) -> Path:
