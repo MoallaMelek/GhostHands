@@ -48,3 +48,24 @@ an API minimum, not a claim of adequate data. Aim initially for 20–50 varied s
 Checkpoint metadata includes architecture, context, seed, provenance, episode counts,
 dataset SHA-256, PyTorch version, selected epoch and validation loss. Optimizer state is
 not saved: checkpoints support inference, not exact interrupted-training resumption.
+
+## Read-only preflight before training
+
+Run `ghosthands audit --data data/human` (or `--data data/synthetic` for the
+synthetic dataset). The command only reads JSON files from train, val and test;
+it never loads a model, modifies recordings or starts training. It produces a
+JSON report and exits with status 1 when a file is invalid, two splits share an
+initial layout, or identical episode payloads appear more than once.
+
+The report includes valid/invalid file counts, frame totals and episode length
+ranges, sources and known successes/failures, missing success metadata, layout
+overlap groups and duplicate file groups. An empty dataset is structurally
+clean but not training-ready. `human_training_minimum_met` checks only the
+minimum number of successful pointer/webcam episodes (two train, one val);
+it is not a claim of statistical adequacy or overall integrity. Check both it
+and `ok` before using a human dataset.
+
+Keep original recordings; review the named files manually rather than deleting
+or rewriting them automatically. The audit output includes local filenames and
+error messages, so review it before sharing. It does not include observation or
+landmark arrays.
