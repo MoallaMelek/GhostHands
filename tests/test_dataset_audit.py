@@ -34,3 +34,12 @@ class DatasetAuditTests(unittest.TestCase):
         self.assertTrue(report["ok"])
         self.assertEqual(set(report["splits"]), {"train", "val", "test"})
         self.assertTrue(all(s["files"] == 0 for s in report["splits"].values()))
+
+    def test_detects_overlap_between_all_three_splits(self):
+        self.save(7, "train")
+        self.save(7, "test")
+        self.save(8, "val")
+        report = audit_dataset(self.root)
+        self.assertFalse(report["ok"])
+        self.assertEqual(len(report["layout_overlaps"]), 1)
+        self.assertEqual(set(report["layout_overlaps"][0]), {"train", "test"})
