@@ -35,3 +35,13 @@ class EpisodeBoundaryTests(unittest.TestCase):
             data = valid_episode()
             data["metrics"] = {"success": success}
             validate_episode(data)
+
+    def test_optional_landmark_frames_are_aligned_and_finite(self):
+        data = valid_episode()
+        data["landmarks"] = [None] * 7 + [[[0, 0, 0]] * 21]
+        validate_episode(data)
+        for bad in (None, [None] * 7, [None] * 7 + [[[0, 0]] * 21],
+                    [None] * 7 + [[[float("nan"), 0, 0]] * 21]):
+            data["landmarks"] = bad
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "Landmarks"):
+                validate_episode(data)

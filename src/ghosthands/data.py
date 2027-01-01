@@ -80,6 +80,19 @@ def validate_episode(ep: dict) -> None:
     if np.abs(obs).max() > np.finfo(np.float32).max:
         raise ValueError("Observations must be representable as finite float32 values")
     features(obs)  # Validate derived policy features before an episode reaches training.
+    if "landmarks" in ep:
+        landmarks = ep["landmarks"]
+        if not isinstance(landmarks, list) or len(landmarks) != len(obs):
+            raise ValueError("Landmarks must align with episode frames")
+        for frame in landmarks:
+            if frame is None:
+                continue
+            try:
+                points = np.asarray(frame, dtype=np.float64)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("Landmarks must contain numeric xyz points") from exc
+            if points.shape != (21, 3) or not np.isfinite(points).all():
+                raise ValueError("Landmarks must contain 21 finite xyz points per frame")
 
 
 def save_episode(ep: dict, root: Path) -> Path:
