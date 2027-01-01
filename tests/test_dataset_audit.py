@@ -52,3 +52,22 @@ class DatasetAuditTests(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertEqual(len(report["duplicate_episodes"]), 1)
         self.assertEqual(len(report["duplicate_episodes"][0]), 2)
+
+    def test_human_minimum_excludes_synthetic_failures_and_unknown(self):
+        self.save(0, "train", "pointer")
+        self.save(1, "train")
+        self.save(10000, "val", "webcam")
+        ep = generate_episode(3, "train")
+        ep["source"] = "webcam"
+        ep["metrics"]["success"] = False
+        save_episode(ep, self.root)
+        ep = generate_episode(4, "train")
+        ep["source"] = "pointer"
+        del ep["metrics"]
+        save_episode(ep, self.root)
+        report = audit_dataset(self.root)
+        self.assertFalse(report["human_training_minimum_met"])
+        self.assertEqual(report["splits"]["train"]["sources"]["pointer"]["unknown"], 1)
+        self.assertEqual(report["splits"]["train"]["sources"]["webcam"]["failures"], 1)
+        self.save(2, "train", "pointer")
+        self.assertTrue(audit_dataset(self.root)["human_training_minimum_met"])
