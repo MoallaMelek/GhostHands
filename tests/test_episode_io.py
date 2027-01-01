@@ -41,3 +41,11 @@ class EpisodeIOTests(unittest.TestCase):
                 path.write_text(json.dumps(ep), encoding="utf-8")
                 with self.subTest(constant=constant), self.assertRaisesRegex(ValueError, "nonstandard.json.*Nonstandard JSON constant"):
                     load_episodes(root, "train")
+
+    def test_single_episode_reader_reports_split_mismatch(self):
+        from ghosthands.data import read_episode
+        with tempfile.TemporaryDirectory() as tmp:
+            path = save_episode(generate_episode(4, "train"), Path(tmp))
+            self.assertEqual(read_episode(path, "train")["seed"], 4)
+            with self.assertRaisesRegex(ValueError, "Split mismatch"):
+                read_episode(path, "val")

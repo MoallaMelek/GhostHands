@@ -108,6 +108,18 @@ def _reject_json_constant(value: str) -> None:
     raise ValueError(f"Nonstandard JSON constant: {value}")
 
 
+def read_episode(path: Path, split: str) -> dict:
+    """Read one episode with its expected split and a path-specific diagnostic."""
+    try:
+        ep = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+        validate_episode(ep)
+    except (ValueError, OSError) as exc:
+        raise ValueError(f"Invalid episode {path}: {exc}") from exc
+    if ep["split"] != split:
+        raise ValueError(f"Split mismatch: {path}")
+    return ep
+
+
 def load_episodes(root: Path, split: str, source: str = "all") -> list[dict]:
     if split not in {"train", "val", "test"}:
         raise ValueError("Unknown episode split")
@@ -115,13 +127,7 @@ def load_episodes(root: Path, split: str, source: str = "all") -> list[dict]:
         raise ValueError("Unknown episode source")
     episodes = []
     for path in sorted((root / split).glob("*.json")):
-        try:
-            ep = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
-            validate_episode(ep)
-        except (ValueError, OSError) as exc:
-            raise ValueError(f"Invalid episode {path}: {exc}") from exc
-        if ep["split"] != split:
-            raise ValueError(f"Split mismatch: {path}")
+        ep = read_episode(path, split)
         if source == "all" or (source == "human" and ep["source"] in {"webcam", "pointer"}) or source == ep["source"]:
             episodes.append(ep)
     return episodes
