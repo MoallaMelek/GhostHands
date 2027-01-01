@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 import json
+import math
 import os
 import tempfile
 from pathlib import Path
@@ -121,10 +122,17 @@ def _reject_json_constant(value: str) -> None:
     raise ValueError(f"Nonstandard JSON constant: {value}")
 
 
+def _finite_json_float(value: str) -> float:
+    result = float(value)
+    if not math.isfinite(result):
+        raise ValueError("JSON number exceeds the finite float range")
+    return result
+
+
 def read_episode(path: Path, split: str) -> dict:
     """Read one episode with its expected split and a path-specific diagnostic."""
     try:
-        ep = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+        ep = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant, parse_float=_finite_json_float)
         validate_episode(ep)
     except (ValueError, OSError) as exc:
         raise ValueError(f"Invalid episode {path}: {exc}") from exc

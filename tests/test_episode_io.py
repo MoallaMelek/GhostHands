@@ -49,3 +49,13 @@ class EpisodeIOTests(unittest.TestCase):
             self.assertEqual(read_episode(path, "train")["seed"], 4)
             with self.assertRaisesRegex(ValueError, "Split mismatch"):
                 read_episode(path, "val")
+
+    def test_overflowing_json_number_is_rejected_even_in_metadata(self):
+        from ghosthands.data import read_episode
+        with tempfile.TemporaryDirectory() as tmp:
+            path = save_episode(generate_episode(4, "train"), Path(tmp))
+            episode = json.loads(path.read_text())
+            episode["metrics"]["path_length"] = "overflow_here"
+            path.write_text(json.dumps(episode).replace('"overflow_here"', "1e999"), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "finite float range"):
+                read_episode(path, "train")
