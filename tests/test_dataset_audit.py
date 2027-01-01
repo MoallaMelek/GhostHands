@@ -43,3 +43,12 @@ class DatasetAuditTests(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertEqual(len(report["layout_overlaps"]), 1)
         self.assertEqual(set(report["layout_overlaps"][0]), {"train", "test"})
+
+    def test_duplicate_payload_detected_despite_json_formatting(self):
+        path = self.save(0, "train")
+        copy = path.parent / "duplicate.json"
+        copy.write_text(json.dumps(json.loads(path.read_text()), indent=2), encoding="utf-8")
+        report = audit_dataset(self.root)
+        self.assertFalse(report["ok"])
+        self.assertEqual(len(report["duplicate_episodes"]), 1)
+        self.assertEqual(len(report["duplicate_episodes"][0]), 2)
