@@ -79,3 +79,15 @@ class DatasetAuditTests(unittest.TestCase):
         report = audit_dataset(self.root)
         self.assertEqual(report["splits"]["train"]["frames"], {"total": sum(lengths), "min": min(lengths), "max": max(lengths)})
         self.assertEqual(report["splits"]["val"]["frames"], {"total": 0, "min": None, "max": None})
+
+    def test_cli_reports_json_and_nonzero_exit_on_integrity_error(self):
+        import subprocess, sys
+        self.save(0, "train")
+        command = [sys.executable, "-m", "ghosthands.cli", "audit", "--data", str(self.root)]
+        clean = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(clean.returncode, 0, clean.stderr)
+        self.assertTrue(json.loads(clean.stdout)["ok"])
+        (self.root / "train" / "bad.json").write_text("{", encoding="utf-8")
+        broken = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(broken.returncode, 1, broken.stderr)
+        self.assertFalse(json.loads(broken.stdout)["ok"])

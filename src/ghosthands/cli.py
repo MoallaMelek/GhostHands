@@ -22,6 +22,8 @@ def main() -> None:
     ev.add_argument("--checkpoints", type=Path, default=Path("runs/default"))
     ev.add_argument("--output", type=Path, default=Path("runs/evaluation"))
     ev.add_argument("--count", type=int, default=100)
+    audit = sub.add_parser("audit", help="Read-only episode dataset integrity report")
+    audit.add_argument("--data", type=Path, default=Path("data/synthetic"))
     serve = sub.add_parser("serve")
     serve.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
@@ -33,6 +35,13 @@ def main() -> None:
             for seed in range(base, base + count):
                 save_episode(generate_episode(seed, split), args.data)
             print(f"Saved {count} {split} synthetic episodes")
+    elif args.command == "audit":
+        import json
+        from .audit import audit_dataset
+        report = audit_dataset(args.data)
+        print(json.dumps(report, indent=2))
+        if not report["ok"]:
+            raise SystemExit(1)
     elif args.command == "train":
         from .training import train
         for kind in ["absolute", "relative", "recurrent"] if args.model == "all" else [args.model]:
