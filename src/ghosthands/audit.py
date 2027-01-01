@@ -15,6 +15,7 @@ def audit_dataset(root: Path) -> dict:
     fingerprints: dict[str, list[str]] = {}
     for split in SPLITS:
         paths = sorted((root / split).glob("*.json"))
+        lengths = []
         counts = {"files": len(paths), "valid": 0, "invalid": 0,
                   "sources": {source: {"episodes": 0, "successes": 0, "failures": 0, "unknown": 0}
                               for source in ("synthetic_teacher", "pointer", "webcam")}}
@@ -27,6 +28,7 @@ def audit_dataset(root: Path) -> dict:
                 report["errors"].append({"path": str(path.relative_to(root)), "error": str(exc)})
                 continue
             counts["valid"] += 1
+            lengths.append(len(episode["actions"]))
             source = counts["sources"][episode["source"]]
             source["episodes"] += 1
             success = episode.get("metrics", {}).get("success")
@@ -34,6 +36,8 @@ def audit_dataset(root: Path) -> dict:
             digest = hashlib.sha256(json.dumps(episode, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
             fingerprints.setdefault(digest, []).append(str(path.relative_to(root)))
             layouts.setdefault(initial_layout_key(episode), {}).setdefault(split, []).append(str(path.relative_to(root)))
+        counts["frames"] = {"total": sum(lengths), "min": min(lengths) if lengths else None,
+                            "max": max(lengths) if lengths else None}
     report["layout_overlaps"] = [group for group in layouts.values() if len(group) > 1]
     report["duplicate_episodes"] = [group for group in fingerprints.values() if len(group) > 1]
     report["ok"] = not any(report[key] for key in ("errors", "layout_overlaps", "duplicate_episodes"))

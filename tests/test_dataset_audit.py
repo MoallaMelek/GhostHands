@@ -71,3 +71,11 @@ class DatasetAuditTests(unittest.TestCase):
         self.assertEqual(report["splits"]["train"]["sources"]["webcam"]["failures"], 1)
         self.save(2, "train", "pointer")
         self.assertTrue(audit_dataset(self.root)["human_training_minimum_met"])
+
+    def test_frame_coverage_counts_only_valid_episodes(self):
+        paths = [self.save(0, "train"), self.save(1, "train")]
+        lengths = [len(json.loads(p.read_text())["actions"]) for p in paths]
+        (paths[0].parent / "bad.json").write_text("{}", encoding="utf-8")
+        report = audit_dataset(self.root)
+        self.assertEqual(report["splits"]["train"]["frames"], {"total": sum(lengths), "min": min(lengths), "max": max(lengths)})
+        self.assertEqual(report["splits"]["val"]["frames"], {"total": 0, "min": None, "max": None})
